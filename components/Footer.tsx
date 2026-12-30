@@ -1,1 +1,17 @@
-export default function Footer(){return <footer className="footer"><div className="wrap footer-inner"><span>বাজার দর — প্রয়োজনীয় পণ্যের দাম এক নজরে।</span><span>সকল দাম সম্ভাব্য; বাজার অবস্থার ওপর নির্ভর করে পরিবর্তিত হয়।</span></div></footer>}
+import { getLanguage } from '@/lib/language';
+import { translate } from '@/lib/i18n';
+
+export default async function Footer() {
+  const language = await getLanguage();
+
+  return (
+    <footer className="footer">
+      <div className="wrap footer-inner">
+        <span>
+          {language === 'bn' ? 'বাজার দর' : 'Bazar Dor'} — {translate(language, 'footerDescription')}
+        </span>
+        <span>{translate(language, 'priceDisclaimer')}</span>
+      </div>
+    </footer>
+  );
+}

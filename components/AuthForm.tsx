@@ -1,7 +1,233 @@
 'use client';
+
 import Link from 'next/link';
-import { useRouter,useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { authClient } from '@/lib/auth-client';
+import { useLanguage } from '@/components/LanguageProvider';
 import toast from 'react-hot-toast';
-export default function AuthForm({mode}:{mode:'signin'|'signup'}){const router=useRouter();const search=useSearchParams();const [name,setName]=useState('');const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [busy,setBusy]=useState(false);const [sendingVerification,setSendingVerification]=useState(false);const verificationPending=search.get('verification')==='pending';const signup=mode==='signup';async function submit(e:React.FormEvent){e.preventDefault();if(!email.trim()||!password){toast.error('ইমেইল ও পাসওয়ার্ড দিন');return}if(signup&&!name.trim()){toast.error('আপনার নাম লিখুন');return}if(password.length<8){toast.error('পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে');return}setBusy(true);try{const result=signup?await authClient.signUp.email({name,email,password}):await authClient.signIn.email({email,password,callbackURL:search.get('callbackURL')||'/'});if(result.error){toast.error(result.error.message||'অনুরোধটি সম্পন্ন করা যায়নি');return}if(signup){toast.success('অ্যাকাউন্ট তৈরি হয়েছে। আপনার ইমেইলে পাঠানো Verification Link খুলে অ্যাকাউন্ট যাচাই করুন।');router.push('/signin?verification=pending')}else{toast.success('সাইন ইন সফল হয়েছে');router.push(search.get('callbackURL')||'/');router.refresh()}}catch{toast.error('কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।')}finally{setBusy(false)}}async function resendVerification(){if(!email.trim()){toast.error('প্রথমে আপনার ইমেইল লিখুন');return}setSendingVerification(true);try{const result=await authClient.sendVerificationEmail({email:email.trim(),callbackURL:'/signin'});if(result.error){toast.error(result.error.message||'ইমেইল পাঠানো যায়নি');return}toast.success('Verification email পাঠানো হয়েছে। আপনার ইনবক্স পরীক্ষা করুন।')}catch{toast.error('ইমেইল পাঠানো যায়নি। আবার চেষ্টা করুন।')}finally{setSendingVerification(false)}}async function social(provider:'google'|'github'){try{const result=await authClient.signIn.social({provider,callbackURL:search.get('callbackURL')||'/'});if(result.error)toast.error(result.error.message||'সোশ্যাল লগইন ব্যর্থ হয়েছে')}catch{toast.error('সোশ্যাল লগইন ব্যর্থ হয়েছে। OAuth সেটিংস পরীক্ষা করুন।')}}return <div className="auth-page"><div className="auth-title"><h1>{signup?'অ্যাকাউন্ট তৈরি করুন':'সাইন ইন'}</h1><p>{signup?'বিনা খরচে সাইন আপ করে সব বিস্তারিত দাম দেখুন।':'বিস্তারিত দাম, বাজার তুলনা ও প্রোফাইল দেখতে অ্যাকাউন্টে ঢুকুন।'}</p></div><form className="auth-card" onSubmit={submit}>{signup&&<label>নাম<input value={name} onChange={e=>setName(e.target.value)} placeholder="যেমন: রহিম উদ্দিন" autoComplete="name"/></label>}<label>ইমেইল<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" required/></label>{!signup&&verificationPending&&<div className="verification-notice"><p>আপনার ইমেইল যাচাই করা এখনো বাকি। ইমেইল লিখে নিচের বাটনে ক্লিক করে Verification Link আবার পাঠাতে পারবেন।</p><button type="button" className="social-button" onClick={resendVerification} disabled={sendingVerification}>{sendingVerification?'পাঠানো হচ্ছে…':'Verification Email আবার পাঠান'}</button></div>}<label>পাসওয়ার্ড<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="কমপক্ষে ৮ অক্ষর" autoComplete={signup?'new-password':'current-password'} required minLength={8}/></label><button className="button full-button" disabled={busy}>{busy?'অপেক্ষা করুন…':signup?'অ্যাকাউন্ট তৈরি করুন':'সাইন ইন'}</button><div className="or-divider"><span>অথবা</span></div><div className="social-row"><button type="button" className="social-button" onClick={()=>social('google')}><b className="google-g">G</b> Google দিয়ে চালিয়ে যান</button><button type="button" className="social-button" onClick={()=>social('github')}>◉ GitHub দিয়ে চালিয়ে যান</button></div><p className="auth-switch">{signup?'অ্যাকাউন্ট আছে?':'অ্যাকাউন্ট নেই?'} <Link href={signup?'/signin':'/signup'}>{signup?'সাইন ইন করুন':'সাইন আপ করুন'}</Link></p></form><Link className="back-home" href="/">← হোম পেজে ফিরে যান</Link></div>}
+
+export default function AuthForm({ mode }: { mode: 'signin' | 'signup' }) {
+  const router = useRouter();
+  const search = useSearchParams();
+  const { t, language } = useLanguage();
+
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [sendingVerification, setSendingVerification] = useState(false);
+
+  const verificationPending = search.get('verification') === 'pending';
+  const signup = mode === 'signup';
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+
+    if (!email.trim() || !password) {
+      toast.error(t('emailPasswordRequired'));
+      return;
+    }
+
+    if (signup && !name.trim()) {
+      toast.error(t('nameRequired'));
+      return;
+    }
+
+    if (password.length < 8) {
+      toast.error(t('passwordMinLength'));
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      const result = signup
+        ? await authClient.signUp.email({ name, email, password })
+        : await authClient.signIn.email({
+            email,
+            password,
+            callbackURL: search.get('callbackURL') || '/',
+          });
+
+      if (result.error) {
+        toast.error(result.error.message || t('requestFailed'));
+        return;
+      }
+
+      if (signup) {
+        toast.success(t('accountCreated'));
+        router.push('/signin?verification=pending');
+      } else {
+        toast.success(t('signinSuccess'));
+        router.push(search.get('callbackURL') || '/');
+        router.refresh();
+      }
+    } catch {
+      toast.error(t('somethingWentWrong'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resendVerification() {
+    if (!email.trim()) {
+      toast.error(t('enterEmailFirst'));
+      return;
+    }
+
+    setSendingVerification(true);
+
+    try {
+      const result = await authClient.sendVerificationEmail({
+        email: email.trim(),
+        callbackURL: '/signin',
+      });
+
+      if (result.error) {
+        toast.error(result.error.message || t('emailSendFailed'));
+        return;
+      }
+
+      toast.success(t('emailSent'));
+    } catch {
+      toast.error(t('emailSendFailed'));
+    } finally {
+      setSendingVerification(false);
+    }
+  }
+
+  async function social(provider: 'google' | 'github') {
+    try {
+      const result = await authClient.signIn.social({
+        provider,
+        callbackURL: search.get('callbackURL') || '/',
+      });
+
+      if (result.error) {
+        toast.error(
+          result.error.message ||
+            (language === 'bn'
+              ? 'সোশ্যাল লগইন ব্যর্থ হয়েছে'
+              : 'Social login failed'),
+        );
+      }
+    } catch {
+      toast.error(
+        language === 'bn'
+          ? 'সোশ্যাল লগইন ব্যর্থ হয়েছে। OAuth সেটিংস পরীক্ষা করুন।'
+          : 'Social login failed. Please check OAuth settings.',
+      );
+    }
+  }
+
+  return (
+    <div className="auth-page">
+      <div className="auth-title">
+        <h1>{signup ? t('createAccount') : t('signin')}</h1>
+        <p>{signup ? t('signupDescription') : t('signinDescription')}</p>
+      </div>
+
+      <form className="auth-card" onSubmit={submit}>
+        {signup && (
+          <label>
+            {t('name')}
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t('namePlaceholder')}
+              autoComplete="name"
+            />
+          </label>
+        )}
+
+        <label>
+          {t('email')}
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            autoComplete="email"
+            required
+          />
+        </label>
+
+        {!signup && verificationPending && (
+          <div className="verification-notice">
+            <p>
+              {language === 'bn'
+                ? 'আপনার ইমেইল যাচাই করা এখনো বাকি। ইমেইল লিখে নিচের বাটনে ক্লিক করে Verification Link আবার পাঠাতে পারবেন।'
+                : 'Your email is not verified yet. Enter your email and click below to resend the verification link.'}
+            </p>
+
+            <button
+              type="button"
+              className="social-button"
+              onClick={resendVerification}
+              disabled={sendingVerification}
+            >
+              {sendingVerification
+                ? t('sending')
+                : t('resendVerification')}
+            </button>
+          </div>
+        )}
+
+        <label>
+          {t('password')}
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder={t('passwordPlaceholder')}
+            autoComplete={signup ? 'new-password' : 'current-password'}
+            required
+            minLength={8}
+          />
+        </label>
+
+        <button className="button full-button" disabled={busy}>
+          {busy
+            ? t('loading')
+            : signup
+              ? t('createAccount')
+              : t('signin')}
+        </button>
+
+        <div className="or-divider">
+          <span>{t('or')}</span>
+        </div>
+
+        <div className="social-row">
+          <button
+            type="button"
+            className="social-button"
+            onClick={() => social('google')}
+          >
+            <b className="google-g">G</b> {t('continueGoogle')}
+          </button>
+
+          <button
+            type="button"
+            className="social-button"
+            onClick={() => social('github')}
+          >
+            ◉ {t('continueGithub')}
+          </button>
+        </div>
+
+        <p className="auth-switch">
+          {signup ? t('haveAccount') : t('noAccount')}{' '}
+          <Link href={signup ? '/signin' : '/signup'}>
+            {signup ? t('signinHere') : t('signupHere')}
+          </Link>
+        </p>
+      </form>
+
+      <Link className="back-home" href="/">
+        ← {t('returnHome')}
+      </Link>
+    </div>
+  );
+}
