@@ -21,15 +21,37 @@ const categoriesEnglish: Record<string, string> = {
 };
 
 const marketNames: Record<string, string> = {
-  'মাঠ বাজার': 'Math Bazar',
+  'কারওয়ান বাজার': 'Karwan Bazar',
+  'গ্রীন মার্কেট, মিরপুর': 'Green Market, Mirpur',
+  'চৌদগ্রাম বাজার': 'Choudogram Bazar',
+  'আমতলী বাজার': 'Amtali Bazar',
   'সদর বাজার': 'Sadar Bazar',
+  'Sadar Bazar': 'Sadar Bazar',
+  'বাসারহাট বাজার': 'Basarhat Bazar',
+  'Basarhat': 'Basarhat',
+  'মাঠ বাজার': 'Math Bazar',
+  'Math Bazar': 'Math Bazar',
+  'চৌর বাজার': 'Chour Bazar',
   'বাজারহাট': 'Bazarhat',
+  'Bazarhat': 'Bazarhat',
+  'ডবলগেট বাজার': 'Double Gate Bazar',
+  'আমবাজার': 'Ambazar',
+  'চৌরাস্তা বাজার': 'Chourasta Bazar',
 };
 
 const districtNames: Record<string, string> = {
-  'ময়মনসিংহ': 'Mymensingh',
+  'ঢাকা': 'Dhaka',
+  'Dhaka': 'Dhaka',
+  'চট্টগ্রাম': 'Chattogram',
+  'Chattogram': 'Chattogram',
   'রাজশাহী': 'Rajshahi',
+  'Rajshahi': 'Rajshahi',
+  'ময়মনসিংহ': 'Mymensingh',
+  'Mymensingh': 'Mymensingh',
   'খুলনা': 'Khulna',
+  'Khulna': 'Khulna',
+  'সিলেট': 'Sylhet',
+  'Sylhet': 'Sylhet',
 };
 
 export default async function ProductPage({
