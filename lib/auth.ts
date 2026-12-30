@@ -1,7 +1,13 @@
 import { betterAuth } from 'better-auth';
-import Database from 'better-sqlite3';
+import { Pool } from 'pg';
 
-const database = new Database(process.env.BETTER_AUTH_DB_PATH || 'bazardor.sqlite');
+if (!process.env.DATABASE_URL) {
+  throw new Error('DATABASE_URL is not configured');
+}
+
+const database = new Pool({
+  connectionString: process.env.DATABASE_URL,
+});
 const trustedOrigins = new Set<string>([
   'http://localhost:3000',
   'http://127.0.0.1:3000',
