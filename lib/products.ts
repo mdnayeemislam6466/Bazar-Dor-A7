@@ -1,4 +1,26 @@
-export type Product = { id: number | string; slug: string; name: string; category: string; categoryName: string; emoji: string; unit: string; price: number; change: number; description?: string; markets?: { market: string; district: string; min: number; max: number; avg: number }[] };
+export type Product = {
+  id: number | string;
+  slug: string;
+  name: string;
+  category: string;
+  categoryName: string;
+  emoji: string;
+  unit: string;
+  price: number;
+  change: number;
+  yesterday?: number;
+  lastWeek?: number;
+  lastMonth?: number;
+  changeDirection?: 'up' | 'down' | 'same';
+  description?: string;
+  markets?: {
+    market: string;
+    district: string;
+    min: number;
+    max: number;
+    avg: number;
+  }[];
+};
 
 export const fallbackProducts: Product[] = [
  {id:1,slug:'shornomoshuri-chal',name:'স্বর্ণমাছি চাল',category:'chal',categoryName:'চাল',emoji:'🍚',unit:'প্রতি কেজি',price:148,change:2.6,description:'দেশি বাজারে জনপ্রিয় চালের বর্তমান দর।'},
@@ -30,20 +52,154 @@ export const money = (n:number) => `${new Intl.NumberFormat('bn-BD',{maximumFrac
 const text = (...values:any[]) => { for (const v of values) if (v !== undefined && v !== null && String(v).trim() !== '') return v; return undefined; };
 const number = (...values:any[]) => { for (const v of values) { if (v !== undefined && v !== null && v !== '') { const n=Number(String(v).replace(/[৳,\s]/g,'')); if(Number.isFinite(n)) return n; } } return undefined; };
 const slugify = (s:string) => s.toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'');
-function normalizeProduct(p:any,i:number):Product {
- const catValue = p.category && typeof p.category === 'object' ? text(p.category.slug,p.category.id,p.category.name) : p.category;
- const cat = String(text(p.category_slug,p.categorySlug,catValue,p.categoryName,p.category_name,'shobji')).toLowerCase();
- const matched = categories.find(c=>c.slug===cat || c.name===cat || c.slug===slugify(cat));
- const name=String(text(p.name,p.product_name,p.productName,p.title,p.label,p.bn_name,p.bangla_name,typeof p.product==='string'?p.product:undefined,typeof p.product==='object'?p.product.name:undefined,`পণ্য ${i+1}`));
- const id=text(p.id,p.product_id,p.productId,p._id,i+1);
- const price=number(p.price,p.current_price,p.currentPrice,p.today_price,p.todayPrice,p.market_price,p.marketPrice,p.latest_price,p.amount,typeof p.prices==='object'?p.prices.today:undefined,typeof p.price==='object'?p.price.current:undefined) ?? 0;
- let change=number(p.change,p.change_percent,p.changePercent,p.percentage_change,p.percentageChange,p.price_change_percent,p.priceChangePercent,p.change_percentage,p.percent_change,p.changeRate,typeof p.trend==='object'?p.trend.percent:undefined) ?? 0;
- if (!number(p.change,p.change_percent,p.changePercent,p.percentage_change,p.percentageChange,p.price_change_percent,p.priceChangePercent,p.change_percentage,p.percent_change,p.changeRate) ) { const previous=number(p.previous_price,p.previousPrice,p.yesterday_price,p.yesterdayPrice,p.last_price,p.lastPrice); if(previous && previous>0 && price>0) change=((price-previous)/previous)*100; }
- if(p.change_direction==='down' || p.trend==='down') change=-Math.abs(change);
- if(p.change_direction==='up' || p.trend==='up') change=Math.abs(change);
- const unit=String(text(p.unit,p.unit_name,p.unitName,p.measurement,p.quantity_unit,'প্রতি কেজি'));
- const emoji=String(text(p.emoji,p.icon,p.symbol,typeof p.product==='object'?p.product.emoji:undefined,matched?.emoji,'🛒'));
- return {id,slug:String(text(p.slug,p.product_slug,p.productSlug,slugify(name),id)),name,category:matched?.slug ?? (categories.some(c=>c.slug===cat)?cat:'shobji'),categoryName:String(text(p.categoryName,p.category_name,typeof p.category==='object'?p.category.name:undefined,matched?.name,'সবজি')),emoji,unit,price,change,description:text(p.description,p.details,p.summary)};
+function normalizeProduct(p: any, i: number): Product {
+  const catValue =
+    p.category && typeof p.category === 'object'
+      ? text(p.category.slug, p.category.id, p.category.name)
+      : p.category;
+
+  const cat = String(
+    text(p.category_slug, p.categorySlug, catValue, p.categoryNameBn, p.categoryName, p.category_name, 'shobji')
+  ).toLowerCase();
+
+  const matched = categories.find(
+    (c) => c.slug === cat || c.name === cat || c.slug === slugify(cat)
+  );
+
+  const name = String(
+    text(
+      p.nameBn,
+      p.name,
+      p.product_name,
+      p.productName,
+      p.title,
+      p.label,
+      p.bn_name,
+      p.bangla_name,
+      typeof p.product === 'string' ? p.product : undefined,
+      typeof p.product === 'object' ? p.product.name : undefined,
+      `পণ্য ${i + 1}`
+    )
+  );
+
+  const id = text(p.id, p.product_id, p.productId, p._id, i + 1);
+
+  const price =
+    number(
+      p.today,
+      p.price,
+      p.current_price,
+      p.currentPrice,
+      p.today_price,
+      p.todayPrice,
+      p.market_price,
+      p.marketPrice,
+      p.latest_price,
+      p.amount,
+      typeof p.prices === 'object' ? p.prices.today : undefined,
+      typeof p.price === 'object' ? p.price.current : undefined
+    ) ?? 0;
+
+  const yesterday = number(p.yesterday, p.yesterday_price, p.yesterdayPrice);
+  const lastWeek = number(p.lastWeek, p.last_week, p.lastWeekPrice);
+  const lastMonth = number(p.lastMonth, p.last_month, p.lastMonthPrice);
+
+  let change =
+    number(
+      typeof p.change === 'object' ? p.change.pct : p.change,
+      p.change_percent,
+      p.changePercent,
+      p.percentage_change,
+      p.percentageChange,
+      p.price_change_percent,
+      p.priceChangePercent,
+      p.change_percentage,
+      p.percent_change,
+      p.changeRate,
+      typeof p.trend === 'object' ? p.trend.percent : undefined
+    ) ?? 0;
+
+  const direction = text(
+    typeof p.change === 'object' ? p.change.dir : undefined,
+    p.change_direction,
+    typeof p.trend === 'string' ? p.trend : undefined
+  );
+
+  if (direction === 'down') change = -Math.abs(change);
+  if (direction === 'up') change = Math.abs(change);
+  if (direction === 'same') change = 0;
+
+  if (
+    direction === undefined &&
+    yesterday !== undefined &&
+    yesterday > 0 &&
+    price > 0 &&
+    change === 0
+  ) {
+    change = ((price - yesterday) / yesterday) * 100;
+  }
+
+  const unit = String(
+    text(p.unit, p.unit_name, p.unitName, p.measurement, p.quantity_unit, 'প্রতি কেজি')
+  );
+
+  const emoji = String(
+    text(
+      p.image,
+      p.categoryIcon,
+      p.emoji,
+      p.icon,
+      p.symbol,
+      typeof p.product === 'object' ? p.product.emoji : undefined,
+      matched?.emoji,
+      '🛒'
+    )
+  );
+
+  const rawMarkets = Array.isArray(p.markets) ? p.markets : [];
+  const markets = rawMarkets
+    .map((m: any) => {
+      const min = number(m.min);
+      const max = number(m.max);
+
+      if (min === undefined || max === undefined) return null;
+
+      return {
+        market: String(text(m.market, m.name, '')),
+        district: String(text(m.division, m.district, m.area, '')),
+        min,
+        max,
+        avg: (min + max) / 2,
+      };
+    })
+    .filter((m: any) => m !== null && m.market);
+
+  return {
+    id,
+    slug: String(text(p.slug, p.product_slug, p.productSlug, slugify(name), id)),
+    name,
+    category: matched?.slug ?? (categories.some((c) => c.slug === cat) ? cat : 'shobji'),
+    categoryName: String(
+      text(p.categoryNameBn, p.categoryName, p.category_name, matched?.name, 'সবজি')
+    ),
+    emoji,
+    unit,
+    price,
+    change,
+    yesterday,
+    lastWeek,
+    lastMonth,
+    changeDirection:
+      direction === 'up' || direction === 'down' || direction === 'same'
+        ? direction
+        : change > 0
+          ? 'up'
+          : change < 0
+            ? 'down'
+            : 'same',
+    description: text(p.description, p.details, p.summary),
+    markets,
+  };
 }
 export async function getProducts(): Promise<Product[]> {
  const base=(process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.api-store.workers.dev/api/bazardor').replace(/\/$/,'');

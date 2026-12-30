@@ -53,29 +53,31 @@ export default async function ProductPage({
 
   if (!p) notFound();
 
-  const markets = [
-    {
-      market: 'মাঠ বাজার',
-      district: 'ময়মনসিংহ',
-      min: Math.max(1, p.price - 7),
-      max: p.price + 5,
-      avg: p.price - 2,
-    },
-    {
-      market: 'সদর বাজার',
-      district: 'রাজশাহী',
-      min: Math.max(1, p.price - 4),
-      max: p.price + 8,
-      avg: p.price + 1,
-    },
-    {
-      market: 'বাজারহাট',
-      district: 'খুলনা',
-      min: Math.max(1, p.price - 6),
-      max: p.price + 4,
-      avg: p.price,
-    },
-  ];
+  const markets = p.markets?.length
+    ? p.markets
+    : [
+        {
+          market: 'মাঠ বাজার',
+          district: 'ময়মনসিংহ',
+          min: Math.max(1, p.price - 7),
+          max: p.price + 5,
+          avg: p.price - 2,
+        },
+        {
+          market: 'সদর বাজার',
+          district: 'রাজশাহী',
+          min: Math.max(1, p.price - 4),
+          max: p.price + 8,
+          avg: p.price + 1,
+        },
+        {
+          market: 'বাজারহাট',
+          district: 'খুলনা',
+          min: Math.max(1, p.price - 6),
+          max: p.price + 4,
+          avg: p.price,
+        },
+      ];
 
   const numberFormat = new Intl.NumberFormat(
     language === 'bn' ? 'bn-BD' : 'en-US',
@@ -187,10 +189,10 @@ export default async function ProductPage({
               {markets.map((m) => (
                 <tr key={m.market}>
                   <td>
-                    {language === 'bn' ? m.market : marketNames[m.market]}
+                    {language === 'bn' ? m.market : marketNames[m.market] || m.market}
                   </td>
                   <td>
-                    {language === 'bn' ? m.district : districtNames[m.district]}
+                    {language === 'bn' ? m.district : districtNames[m.district] || m.district}
                   </td>
                   <td>{formatMoney(m.min)}</td>
                   <td>{formatMoney(m.max)}</td>
