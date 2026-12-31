@@ -9,3 +9,5 @@ out
 # Local backup and generated TypeScript files
 lib/auth.ts.backup
 *.tsbuildinfo
+
+.vercel
