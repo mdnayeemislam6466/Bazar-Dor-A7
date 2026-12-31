@@ -174,6 +174,12 @@ export default function AuthForm({ mode }: { mode: 'signin' | 'signup' }) {
           </div>
         )}
 
+        {!signup && (
+          <div className="auth-forgot-password">
+            <Link href="/forgot-password">{t('forgotPassword')}</Link>
+          </div>
+        )}
+
         <label>
           {t('password')}
           <input
