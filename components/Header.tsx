@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth-client';
 import { categories, fallbackProducts } from '@/lib/products';
 import { useLanguage } from '@/components/LanguageProvider';
@@ -58,8 +58,38 @@ export default function Header() {
   const router = useRouter();
   const { data: session } = authClient.useSession();
   const [menu, setMenu] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [languageMenu, setLanguageMenu] = useState(false);
   const { language, setLanguage, t } = useLanguage();
+
+  useEffect(() => {
+    let active = true;
+
+    setIsAdmin(false);
+
+    if (!session?.user?.id) {
+      return () => {
+        active = false;
+      };
+    }
+
+    fetch('/api/admin/access', { cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) return false;
+        const data = await response.json();
+        return data.authorized === true;
+      })
+      .then((authorized) => {
+        if (active) setIsAdmin(authorized);
+      })
+      .catch(() => {
+        if (active) setIsAdmin(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [session?.user?.id]);
 
   const ticker = [...fallbackProducts].slice(0, 8);
 
@@ -144,7 +174,11 @@ export default function Header() {
             <div className="user-wrap">
               <button className="user-button" onClick={() => setMenu(!menu)}>
                 <span className="avatar">
-                  {session.user.name?.slice(0, 1) || '👤'}
+                  {session.user.image ? (
+                    <img src={session.user.image} alt="Profile" />
+                  ) : (
+                    session.user.name?.slice(0, 1) || '👤'
+                  )}
                 </span>
                 <span>{session.user.name || t('myAccount')}</span>
                 <span>⌄</span>
@@ -157,6 +191,11 @@ export default function Header() {
                   <Link href="/profile" onClick={() => setMenu(false)}>
                     👤 {t('myProfile')}
                   </Link>
+                  {isAdmin && (
+                    <Link href="/admin" onClick={() => setMenu(false)}>
+                      📊 {t('dashboard')}
+                    </Link>
+                  )}
                   <button className="signout" onClick={signOut}>
                     ↪ {t('signout')}
                   </button>

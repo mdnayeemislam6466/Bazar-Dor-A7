@@ -5,3 +5,7 @@ out
 !.env.example
 *.sqlite
 .DS_Store
+
+# Local backup and generated TypeScript files
+lib/auth.ts.backup
+*.tsbuildinfo

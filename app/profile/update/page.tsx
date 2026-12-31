@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 export default function UpdateProfile() {
   const { data: session, isPending } = authClient.useSession();
   const [name, setName] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   const { language, t } = useLanguage();
@@ -36,29 +37,63 @@ export default function UpdateProfile() {
     setBusy(true);
 
     try {
-      const res = await authClient.updateUser({ name: name.trim() });
+      const nameResult = await authClient.updateUser({
+        name: name.trim(),
+      });
 
-      if (res.error) {
-        toast.error(
-          res.error.message ||
-            (language === 'bn' ? 'আপডেট করা যায়নি' : 'Could not update profile'),
-        );
-      } else {
-        toast.success(
-          language === 'bn'
-            ? 'প্রোফাইল আপডেট হয়েছে'
-            : 'Profile updated successfully',
-        );
-        router.push('/profile');
-        router.refresh();
+      if (nameResult.error) {
+        throw new Error(nameResult.error.message || 'Name update failed');
       }
-    } catch {
+
+      if (photo) {
+        const formData = new FormData();
+        formData.append('file', photo);
+
+        const response = await fetch('/api/profile/avatar', {
+          method: 'POST',
+          body: formData,
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.imageUrl) {
+          throw new Error(result.error || 'Photo upload failed');
+        }
+
+        const imageResult = await authClient.updateUser({
+          image: result.imageUrl,
+        });
+
+        if (imageResult.error) {
+          throw new Error(
+            imageResult.error.message || 'Could not save profile photo',
+          );
+        }
+      }
+
+      toast.success(
+        language === 'bn'
+          ? 'প্রোফাইল আপডেট হয়েছে'
+          : 'Profile updated successfully',
+      );
+
+      router.push('/profile');
+      router.refresh();
+    } catch (error) {
       toast.error(
-        language === 'bn' ? 'আপডেট করা যায়নি' : 'Could not update profile',
+        error instanceof Error
+          ? error.message
+          : language === 'bn'
+            ? 'আপডেট করা যায়নি'
+            : 'Could not update profile',
       );
     } finally {
       setBusy(false);
     }
+  }
+
+  if (isPending || !session) {
+    return <div className="loading">{t('loading')}</div>;
   }
 
   return (
@@ -69,6 +104,30 @@ export default function UpdateProfile() {
       </div>
 
       <form className="auth-card update-card" onSubmit={submit}>
+        <div className="photo-upload-preview">
+          {session.user.image ? (
+            <img src={session.user.image} alt="Current profile" />
+          ) : (
+            <span>{session.user.name?.slice(0, 1) || '👤'}</span>
+          )}
+        </div>
+
+        <label>
+          {t('uploadPhoto')}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => setPhoto(e.target.files?.[0] || null)}
+          />
+          <small>{t('photoHelp')}</small>
+        </label>
+
+        {photo && (
+          <p className="selected-photo">
+            {language === 'bn' ? 'নির্বাচিত ফাইল:' : 'Selected file:'} {photo.name}
+          </p>
+        )}
+
         <label>
           {t('name')}
           <input

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { getLanguage } from '@/lib/language';
 import { translate } from '@/lib/i18n';
+import { requireAdmin } from '@/lib/admin';
 
 export default async function ProfilePage() {
   const session = await auth.api.getSession({
@@ -11,6 +12,8 @@ export default async function ProfilePage() {
   });
 
   if (!session) redirect('/signin?callbackURL=%2Fprofile');
+
+  const adminAccess = await requireAdmin();
 
   const language = await getLanguage();
 
@@ -23,7 +26,11 @@ export default async function ProfilePage() {
 
       <section className="profile-card">
         <div className="profile-avatar">
-          {session.user.name?.slice(0, 1) || '👤'}
+          {session.user.image ? (
+            <img src={session.user.image} alt="Profile" />
+          ) : (
+            session.user.name?.slice(0, 1) || '👤'
+          )}
         </div>
 
         <div className="profile-user">
@@ -52,6 +59,11 @@ export default async function ProfilePage() {
         <Link className="button full-button" href="/profile/update">
           {translate(language, 'update')}
         </Link>
+        {adminAccess.authorized && (
+          <Link className="dashboard-profile-link" href="/admin">
+            📊 {translate(language, 'dashboard')}
+          </Link>
+        )}
       </section>
     </div>
   );
